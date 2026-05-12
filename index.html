@@ -2,99 +2,180 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <title>Game Giả Lập - Demo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PIPI BET - Game Tài Xỉu Giải Trí</title>
     <style>
-        body { font-family: sans-serif; background: #1a1a1a; color: white; text-align: center; }
-        .container { padding: 20px; border: 1px solid #444; width: 400px; margin: auto; border-radius: 10px; }
-        .hidden { display: none; }
-        button { padding: 10px 20px; cursor: pointer; background: #f39c12; border: none; font-weight: bold; }
-        .balance { font-size: 1.5em; color: #2ecc71; margin: 10px 0; }
-        input { padding: 10px; margin: 5px; width: 80%; }
+        :root { --primary: #ffcc00; --bg: #0f1215; --card: #1c2127; --text: #ffffff; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); color: var(--text); margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .app-container { width: 100%; max-width: 450px; background: var(--card); border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); position: relative; }
+        
+        /* Header */
+        .header { background: #252a31; padding: 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--primary); }
+        .logo { font-weight: bold; color: var(--primary); font-size: 1.2rem; letter-spacing: 1px; }
+        .user-info { text-align: right; }
+        .balance-box { color: var(--primary); font-weight: bold; font-size: 1.1rem; }
+
+        /* Login Overlay */
+        #login-overlay { position: absolute; inset: 0; background: var(--bg); z-index: 100; display: flex; flex-direction: column; justify-content: center; padding: 30px; text-align: center; }
+        input { background: #252a31; border: 1px solid #444; color: white; padding: 12px; border-radius: 8px; margin-bottom: 15px; outline: none; }
+        button { background: var(--primary); color: #000; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { opacity: 0.8; }
+
+        /* Game Area */
+        .game-content { padding: 20px; }
+        .dice-area { background: radial-gradient(circle, #2d343c 0%, #0f1215 100%); height: 150px; border-radius: 50%; width: 150px; margin: 20px auto; display: flex; justify-content: center; align-items: center; gap: 8px; border: 5px solid #333; }
+        .dice { width: 35px; height: 35px; background: white; border-radius: 5px; color: black; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 1.2rem; box-shadow: 2px 2px 5px rgba(0,0,0,0.5); }
+        
+        .bet-buttons { display: flex; gap: 15px; margin-top: 20px; }
+        .bet-btn { flex: 1; padding: 20px; border-radius: 12px; font-size: 1.2rem; color: white; border: 2px solid transparent; }
+        .btn-tai { background: #e74c3c; } .btn-xiu { background: #3498db; }
+        .bet-btn.active { border-color: white; transform: scale(1.05); }
+
+        .control-panel { margin-top: 20px; text-align: left; }
+        .bet-input-group { display: flex; flex-direction: column; gap: 8px; }
+        
+        /* Modal Nạp tiền */
+        .modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #252a31; padding: 25px; border-radius: 15px; border: 1px solid var(--primary); z-index: 200; width: 300px; }
+        .history { margin-top: 20px; font-size: 0.8rem; color: #aaa; max-height: 100px; overflow-y: auto; text-align: left; }
     </style>
 </head>
 <body>
 
-    <!-- Màn hình Đăng Nhập -->
-    <div id="login-screen" class="container">
-        <h2>ĐĂNG NHẬP</h2>
-        <input type="text" id="username" placeholder="Tên đăng nhập">
-        <button onclick="login()">Vào Game</button>
+    <div class="app-container">
+        <!-- Màn hình Đăng Nhập -->
+        <div id="login-overlay">
+            <h1 style="color: var(--primary);">PIPI BET</h1>
+            <p>Chào mừng bạn đến với hệ thống giải trí</p>
+            <input type="text" id="username" placeholder="Nhập tên tài khoản...">
+            <button onclick="handleLogin()">BẮT ĐẦU CHƠI</button>
+        </div>
+
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">PIPI BET</div>
+            <div class="user-info">
+                <div id="display-name" style="font-size: 0.8rem;">---</div>
+                <div class="balance-box"><span id="balance">0</span> P</div>
+            </div>
+        </div>
+
+        <!-- Nội dung Game -->
+        <div class="game-content">
+            <div style="display: flex; justify-content: space-around; margin-bottom: 10px;">
+                <button onclick="showRecharge()" style="padding: 5px 15px; font-size: 0.8rem;">+ NẠP PI</button>
+                <div id="status-text" style="color: var(--primary); font-weight: bold;">Đang chờ cược...</div>
+            </div>
+
+            <div class="dice-area" id="dice-container">
+                <div class="dice">?</div>
+                <div class="dice">?</div>
+                <div class="dice">?</div>
+            </div>
+
+            <div class="bet-buttons">
+                <button class="bet-btn btn-tai" onclick="selectGate('Tai')">TÀI<br><small>11-17</small></button>
+                <button class="bet-btn btn-xiu" onclick="selectGate('Xiu')">XỈU<br><small>3-10</small></button>
+            </div>
+
+            <div class="control-panel">
+                <div class="bet-input-group">
+                    <label>Số Pi cược:</label>
+                    <input type="number" id="bet-amount" value="10" min="1">
+                    <button onclick="rollDice()" id="roll-btn" style="background: linear-gradient(to right, #ffcc00, #ff9900); font-size: 1.1rem;">LẮC NGAY</button>
+                </div>
+            </div>
+
+            <div class="history" id="history-log">
+                <b>Lịch sử:</b><br>
+            </div>
+        </div>
     </div>
 
-    <!-- Màn hình Chính -->
-    <div id="game-screen" class="container hidden">
-        <h1>XIN CHÀO <span id="user-display"></span></h1>
-        <div class="balance">Số dư: <span id="balance-val">0</span> Xu</div>
-        
-        <div style="border: 1px solid #555; padding: 10px; margin-bottom: 20px;">
-            <h3>NẠP TIỀN ẢO</h3>
-            <input type="number" id="recharge-amount" placeholder="Nhập số xu">
-            <button onclick="recharge()">Nạp Ngay</button>
-        </div>
-
-        <div style="background: #2c3e50; padding: 20px;">
-            <h2>TÀI XỈU (Demo)</h2>
-            <p>Chọn Tài (11-17) hoặc Xỉu (3-10)</p>
-            <input type="number" id="bet-amount" placeholder="Số xu cược"> <br><br>
-            <button onclick="playGame('Tai')">TÀI</button>
-            <button onclick="playGame('Xiu')">XỈU</button>
-            <h3 id="result-text"></h3>
-        </div>
-
-        <p><small>*Lưu ý: Đây là hệ thống giả lập không dùng tiền thật</small></p>
+    <!-- Modal Nạp Tiền -->
+    <div id="recharge-modal" class="modal">
+        <h3>NẠP PI (MIỄN PHÍ)</h3>
+        <input type="number" id="recharge-val" placeholder="Nhập số tiền..." style="width: 90%;">
+        <button onclick="confirmRecharge()" style="width: 100%;">XÁC NHẬN</button>
+        <button onclick="closeRecharge()" style="background: none; color: #999; width: 100%; margin-top: 10px;">Đóng</button>
     </div>
 
     <script>
-        let balance = 0;
+        let balance = parseInt(localStorage.getItem('pipi_balance')) || 1000;
+        let selectedGate = null;
 
-        function login() {
+        function handleLogin() {
             const user = document.getElementById('username').value;
-            if(user) {
-                document.getElementById('user-display').innerText = user.toUpperCase();
-                document.getElementById('login-screen').classList.add('hidden');
-                document.getElementById('game-screen').classList.remove('hidden');
+            if(!user) return alert("Vui lòng nhập tên!");
+            document.getElementById('display-name').innerText = "Thành viên: " + user;
+            document.getElementById('login-overlay').style.display = 'none';
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('balance').innerText = balance.toLocaleString();
+            localStorage.setItem('pipi_balance', balance);
+        }
+
+        function selectGate(gate) {
+            selectedGate = gate;
+            document.querySelectorAll('.bet-btn').forEach(b => b.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+        }
+
+        function showRecharge() { document.getElementById('recharge-modal').style.display = 'block'; }
+        function closeRecharge() { document.getElementById('recharge-modal').style.display = 'none'; }
+        function confirmRecharge() {
+            const val = parseInt(document.getElementById('recharge-val').value);
+            if(val > 0) {
+                balance += val;
+                updateUI();
+                closeRecharge();
+                alert("Nạp thành công!");
             }
         }
 
-        function recharge() {
-            const amt = parseInt(document.getElementById('recharge-amount').value);
-            if(amt > 0) {
-                balance += amt;
-                updateBalance();
-                alert("Đã nạp thành công " + amt + " xu vào tài khoản!");
-            }
-        }
-
-        function updateBalance() {
-            document.getElementById('balance-val').innerText = balance.toLocaleString();
-        }
-
-        function playGame(choice) {
+        function rollDice() {
             const bet = parseInt(document.getElementById('bet-amount').value);
-            if(!bet || bet > balance) return alert("Không đủ xu hoặc mức cược không hợp lệ!");
+            if(!selectedGate) return alert("Vui lòng chọn TÀI hoặc XỈU!");
+            if(bet > balance || bet <= 0) return alert("Số dư không đủ hoặc cược không hợp lệ!");
 
             balance -= bet;
-            updateBalance();
-
-            // Lắc xúc xắc ngẫu nhiên
-            const d1 = Math.floor(Math.random() * 6) + 1;
-            const d2 = Math.floor(Math.random() * 6) + 1;
-            const d3 = Math.floor(Math.random() * 6) + 1;
-            const total = d1 + d2 + d3;
-            const resultType = (total >= 11) ? 'Tai' : 'Xiu';
-
-            let msg = `Kết quả: ${d1}-${d2}-${d3} = ${total} (${resultType})`;
+            updateUI();
             
-            if(choice === resultType) {
-                const win = bet * 2;
-                balance += win;
-                document.getElementById('result-text').innerText = msg + " - BẠN THẮNG!";
-                document.getElementById('result-text').style.color = "#2ecc71";
-            } else {
-                document.getElementById('result-text').innerText = msg + " - BẠN THUA!";
-                document.getElementById('result-text').style.color = "#e74c3c";
-            }
-            updateBalance();
+            const btn = document.getElementById('roll-btn');
+            btn.disabled = true;
+            document.getElementById('status-text').innerText = "Đang lắc...";
+
+            setTimeout(() => {
+                const d1 = Math.floor(Math.random() * 6) + 1;
+                const d2 = Math.floor(Math.random() * 6) + 1;
+                const d3 = Math.floor(Math.random() * 6) + 1;
+                const total = d1 + d2 + d3;
+                const result = (total >= 11) ? 'Tai' : 'Xiu';
+
+                // Hiển thị xúc xắc
+                const container = document.getElementById('dice-container');
+                container.innerHTML = `<div class="dice">${d1}</div><div class="dice">${d2}</div><div class="dice">${d3}</div>`;
+
+                let winAmount = 0;
+                if(selectedGate === result) {
+                    winAmount = bet * 2;
+                    balance += winAmount;
+                    document.getElementById('status-text').innerText = `+${winAmount} Pi! THẮNG RỒI`;
+                    document.getElementById('status-text').style.color = "#2ecc71";
+                } else {
+                    document.getElementById('status-text').innerText = `-${bet} Pi. BẠN THUA`;
+                    document.getElementById('status-text').style.color = "#e74c3c";
+                }
+
+                // Ghi lịch sử
+                const log = document.getElementById('history-log');
+                log.innerHTML += `<div>• Kết quả: ${total} (${result}) - ${winAmount > 0 ? 'Thắng' : 'Thua'}</div>`;
+                log.scrollTop = log.scrollHeight;
+
+                updateUI();
+                btn.disabled = false;
+            }, 1000);
         }
     </script>
 </body>
