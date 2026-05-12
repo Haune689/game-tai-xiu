@@ -2,110 +2,99 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <title>Casino Pro Max - Tài Xỉu</title>
+    <title>Game Giả Lập - Demo</title>
     <style>
-        body { font-family: 'Segoe UI', sans-serif; text-align: center; background: radial-gradient(circle, #1e5b32, #0a2b16); color: white; min-height: 100vh; margin: 0; padding-top: 50px; }
-        .balance { font-size: 32px; color: #ffd700; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); margin-bottom: 10px; }
-        .dice-container { display: flex; justify-content: center; gap: 20px; margin: 40px; }
-        .dice { width: 90px; height: 90px; background: white; color: #333; display: flex; align-items: center; justify-content: center; font-size: 45px; font-weight: bold; border-radius: 15px; box-shadow: 0 8px 20px rgba(0,0,0,0.4); border: 2px solid #ddd; }
-        .shake { animation: shakeAnim 0.1s linear infinite; }
-        @keyframes shakeAnim { 0% {transform: rotate(5deg)} 50% {transform: rotate(-5deg)} 100% {transform: rotate(5deg)} }
-        button { padding: 15px 40px; font-size: 22px; cursor: pointer; border-radius: 10px; border: none; margin: 10px; transition: 0.2s; font-weight: bold; text-transform: uppercase; }
-        .btn-tai { background: #e74c3c; color: white; border-bottom: 5px solid #c0392b; }
-        .btn-xiu { background: #3498db; color: white; border-bottom: 5px solid #2980b9; }
-        button:active { transform: translateY(3px); border-bottom-width: 2px; }
-        button:disabled { opacity: 0.5; cursor: not-allowed; }
-        #result { font-size: 24px; margin-top: 20px; height: 30px; }
-        .reset-btn { margin-top: 50px; background: none; border: 1px solid white; color: white; font-size: 14px; padding: 5px 10px; }
+        body { font-family: sans-serif; background: #1a1a1a; color: white; text-align: center; }
+        .container { padding: 20px; border: 1px solid #444; width: 400px; margin: auto; border-radius: 10px; }
+        .hidden { display: none; }
+        button { padding: 10px 20px; cursor: pointer; background: #f39c12; border: none; font-weight: bold; }
+        .balance { font-size: 1.5em; color: #2ecc71; margin: 10px 0; }
+        input { padding: 10px; margin: 5px; width: 80%; }
     </style>
 </head>
 <body>
 
-    <h1>💎 CASINO PREMIUM 💎</h1>
-    <div class="balance">Số dư: <span id="money">--</span>$</div>
-    
-    <div class="dice-container">
-        <div class="dice" id="d1">?</div>
-        <div class="dice" id="d2">?</div>
-        <div class="dice" id="d3">?</div>
+    <!-- Màn hình Đăng Nhập -->
+    <div id="login-screen" class="container">
+        <h2>ĐĂNG NHẬP</h2>
+        <input type="text" id="username" placeholder="Tên đăng nhập">
+        <button onclick="login()">Vào Game</button>
     </div>
 
-    <div>
-        <button id="btnTai" class="btn-tai" onclick="play('Tai')">Tài</button>
-        <button id="btnXiu" class="btn-xiu" onclick="play('Xiu')">Xỉu</button>
+    <!-- Màn hình Chính -->
+    <div id="game-screen" class="container hidden">
+        <h1>XIN CHÀO <span id="user-display"></span></h1>
+        <div class="balance">Số dư: <span id="balance-val">0</span> Xu</div>
+        
+        <div style="border: 1px solid #555; padding: 10px; margin-bottom: 20px;">
+            <h3>NẠP TIỀN ẢO</h3>
+            <input type="number" id="recharge-amount" placeholder="Nhập số xu">
+            <button onclick="recharge()">Nạp Ngay</button>
+        </div>
+
+        <div style="background: #2c3e50; padding: 20px;">
+            <h2>TÀI XỈU (Demo)</h2>
+            <p>Chọn Tài (11-17) hoặc Xỉu (3-10)</p>
+            <input type="number" id="bet-amount" placeholder="Số xu cược"> <br><br>
+            <button onclick="playGame('Tai')">TÀI</button>
+            <button onclick="playGame('Xiu')">XỈU</button>
+            <h3 id="result-text"></h3>
+        </div>
+
+        <p><small>*Lưu ý: Đây là hệ thống giả lập không dùng tiền thật</small></p>
     </div>
-
-    <div id="result">Chọn cửa để bắt đầu!</div>
-    <button class="reset-btn" onclick="resetGame()">Làm mới vốn (về 1000$)</button>
-
-    <!-- Khai báo âm thanh (Cần file thực tế trong thư mục) -->
-    <audio id="soundShake" src="dice-roll.mp3"></audio>
-    <audio id="soundWin" src="win.mp3"></audio>
 
     <script>
-        // 1. Logic Lưu trữ: Tải số tiền từ máy người dùng hoặc mặc định là 1000
-        let balance = parseInt(localStorage.getItem('casinoBalance')) || 1000;
-        updateUI();
+        let balance = 0;
 
-        function updateUI() {
-            document.getElementById('money').innerText = balance;
-            localStorage.setItem('casinoBalance', balance); // Lưu vào máy
-        }
-
-        function play(playerChoice) {
-            if (balance < 100) {
-                alert("Bạn không đủ 100$ để đặt cược!");
-                return;
+        function login() {
+            const user = document.getElementById('username').value;
+            if(user) {
+                document.getElementById('user-display').innerText = user.toUpperCase();
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('game-screen').classList.remove('hidden');
             }
-
-            const diceElements = [document.getElementById('d1'), document.getElementById('d2'), document.getElementById('d3')];
-            const soundShake = document.getElementById('soundShake');
-            const soundWin = document.getElementById('soundWin');
-
-            // Hiệu ứng bắt đầu
-            document.querySelectorAll('button').forEach(b => b.disabled = true);
-            document.getElementById('result').innerText = "Đang lắc hũ...";
-            if(soundShake.src) soundShake.play().catch(()=>{}); // Bật tiếng lắc
-
-            diceElements.forEach(die => {
-                die.classList.add('shake');
-                die.innerText = "?";
-            });
-
-            setTimeout(() => {
-                diceElements.forEach(die => die.classList.remove('shake'));
-                
-                let d1 = Math.floor(Math.random() * 6) + 1;
-                let d2 = Math.floor(Math.random() * 6) + 1;
-                let d3 = Math.floor(Math.random() * 6) + 1;
-                let total = d1 + d2 + d3;
-
-                document.getElementById('d1').innerText = d1;
-                document.getElementById('d2').innerText = d2;
-                document.getElementById('d3').innerText = d3;
-
-                let gameResult = (total >= 11) ? 'Tai' : 'Xiu';
-                
-                if (playerChoice === gameResult) {
-                    balance += 100;
-                    document.getElementById('result').innerText = `THẮNG! (${total} - ${gameResult === 'Tai' ? 'Tài' : 'Xỉu'}) 🎉`;
-                    document.getElementById('result').style.color = "#2ecc71";
-                    if(soundWin.src) soundWin.play().catch(()=>{}); // Bật tiếng thắng
-                } else {
-                    balance -= 100;
-                    document.getElementById('result').innerText = `THUA! (${total} - ${gameResult === 'Tai' ? 'Tài' : 'Xỉu'}) 💀`;
-                    document.getElementById('result').style.color = "#ff4d4d";
-                }
-
-                updateUI();
-                document.querySelectorAll('button').forEach(b => b.disabled = false);
-            }, 1200);
         }
 
-        function resetGame() {
-            balance = 1000;
-            updateUI();
-            alert("Đã cấp lại vốn 1000$!");
+        function recharge() {
+            const amt = parseInt(document.getElementById('recharge-amount').value);
+            if(amt > 0) {
+                balance += amt;
+                updateBalance();
+                alert("Đã nạp thành công " + amt + " xu vào tài khoản!");
+            }
+        }
+
+        function updateBalance() {
+            document.getElementById('balance-val').innerText = balance.toLocaleString();
+        }
+
+        function playGame(choice) {
+            const bet = parseInt(document.getElementById('bet-amount').value);
+            if(!bet || bet > balance) return alert("Không đủ xu hoặc mức cược không hợp lệ!");
+
+            balance -= bet;
+            updateBalance();
+
+            // Lắc xúc xắc ngẫu nhiên
+            const d1 = Math.floor(Math.random() * 6) + 1;
+            const d2 = Math.floor(Math.random() * 6) + 1;
+            const d3 = Math.floor(Math.random() * 6) + 1;
+            const total = d1 + d2 + d3;
+            const resultType = (total >= 11) ? 'Tai' : 'Xiu';
+
+            let msg = `Kết quả: ${d1}-${d2}-${d3} = ${total} (${resultType})`;
+            
+            if(choice === resultType) {
+                const win = bet * 2;
+                balance += win;
+                document.getElementById('result-text').innerText = msg + " - BẠN THẮNG!";
+                document.getElementById('result-text').style.color = "#2ecc71";
+            } else {
+                document.getElementById('result-text').innerText = msg + " - BẠN THUA!";
+                document.getElementById('result-text').style.color = "#e74c3c";
+            }
+            updateBalance();
         }
     </script>
 </body>
